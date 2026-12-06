@@ -15,10 +15,16 @@
  *
  *   <script src="/indexPxl.js"></script>
  *
- * Адрес collect.php прописан прямо в коде ниже (COLLECT_URL).
+ * Адрес collect.php прописан прямо в коде ниже (CAPI_COLLECT_URL).
  * Pixel ID берётся из URL с ключом pixel (?pixel=1234567890).
+ *
+ * Переопределение адреса (необязательно):
+ *
+ *   <script src="/indexPxl.js"
+ *           data-collect-url="https://ДРУГОЙ-ДОМЕН/capi/collect.php"></script>
  */
 
+// TODO: заменить на реальный домен перед публикацией.
 var CAPI_COLLECT_URL = "https://ВАШ-ДОМЕН/capi/collect.php";
 
 (function () {
@@ -27,9 +33,11 @@ var CAPI_COLLECT_URL = "https://ВАШ-ДОМЕН/capi/collect.php";
     var script = document.currentScript;
     var cfg = window.CAPI_CONFIG || {};
 
-    // COLLECT_URL всегда берём из константы выше (прописана в коде скрипта).
+    // Приоритет: data-collect-url на теге → константа CAPI_COLLECT_URL выше.
     var collectUrl =
-        (typeof CAPI_COLLECT_URL === "string" && CAPI_COLLECT_URL) || "";
+        (script && script.getAttribute("data-collect-url")) ||
+        (typeof CAPI_COLLECT_URL === "string" && CAPI_COLLECT_URL) ||
+        "";
     var key =
         (script && script.getAttribute("data-key")) ||
         cfg.KEY ||

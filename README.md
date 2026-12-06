@@ -12,43 +12,71 @@
 
 ## Подключение через jsDelivr
 
-После публикации репозитория на GitHub (аккаунт `Maximus26`, репозиторий `pxls`,
-ветка `main`) скрипты доступны с CDN:
+На лендингах и success-страницах указывается **ветка `prod`** — один раз, больше
+менять не придётся:
 
 ```html
 <!-- лендинг -->
-<script src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@main/indexPxl.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@prod/indexPxl.js"></script>
 
 <!-- success-страница -->
-<script src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@main/pxl.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@prod/pxl.js"></script>
 ```
 
-Рекомендуется фиксировать версию тегом вместо `@main` — так правки в репозитории
-не изменят поведение работающих лендингов:
+Теги `v1.0.0`, `v1.0.1`, … — архив версий, на лендингах их прописывать не нужно.
 
-```html
-<script src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@v1.0.0/indexPxl.js"></script>
+## Как выкатить обновление на все лендинги
+
+Работа идёт в `main`, на прод уезжает переносом в `prod`:
+
+```
+git add -A
+git commit -m "fix: ..."
+git push origin main          # правка в main, на лендингах пока ничего не изменилось
+git push origin main:prod     # публикация на все лендинги
+```
+
+Откат на предыдущую версию:
+
+```
+git push -f origin <старый-коммит>:prod
+```
+
+Сбросить кеш jsDelivr для `prod` (кеш до 12 часов):
+
+```
+https://purge.jsdelivr.net/gh/Maximus26/pxls@prod/indexPxl.js
+https://purge.jsdelivr.net/gh/Maximus26/pxls@prod/pxl.js
 ```
 
 ## Настройка
 
 ### indexPxl.js
 
-Адрес `collect.php` прописан **в коде** — константа `CAPI_COLLECT_URL` в первой строке
-файла. При публикации через CDN правится не тег, а сам файл (или форк):
+Адрес `collect.php` один на все лендинги и прописан **в коде** — константа
+`CAPI_COLLECT_URL` в начале файла:
 
 ```js
 var CAPI_COLLECT_URL = "https://ВАШ-ДОМЕН/capi/collect.php";
 ```
 
+При смене домена правится файл в репозитории, лендинги трогать не нужно — они
+получат новый адрес после `git push origin main:prod`.
+
 Pixel ID приходит на лендинг из Keitaro параметром `?pixel=…` (макрос `{pxl}`).
 Если задан `POSTBACK_KEY`, ключ передаётся атрибутом на теге:
 
 ```html
-<script
-  src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@main/indexPxl.js"
-  data-key="СЕКРЕТ"
-></script>
+<script src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@prod/indexPxl.js"
+        data-key="СЕКРЕТ"></script>
+```
+
+Одноразовое переопределение адреса сбора (если лендинг должен писать в другой
+`collect.php`) — `data-collect-url`, он имеет приоритет над константой:
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@prod/indexPxl.js"
+        data-collect-url="https://ДРУГОЙ-ДОМЕН/capi/collect.php"></script>
 ```
 
 ### pxl.js
@@ -60,33 +88,28 @@ Pixel ID приходит на лендинг из Keitaro параметром 
 Переопределение — только если лендинг и success-страница в разных браузерных сессиях:
 
 ```html
-<script
-  src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@main/pxl.js"
-  data-pixel-id="1234567890"
-  data-collect-url="https://ВАШ-ДОМЕН/capi/collect.php"
-  data-key="СЕКРЕТ"
-></script>
+<script src="https://cdn.jsdelivr.net/gh/Maximus26/pxls@prod/pxl.js"
+        data-pixel-id="1234567890"
+        data-collect-url="https://ВАШ-ДОМЕН/capi/collect.php"
+        data-key="СЕКРЕТ"></script>
 ```
 
 ## Ключи sessionStorage / localStorage
 
-| Ключ                  | Где            | Назначение                                            |
-| --------------------- | -------------- | ----------------------------------------------------- |
-| `capi.pixel_id`       | sessionStorage | Pixel ID для `pxl.js`                                 |
-| `capi.collect_url`    | sessionStorage | адрес `collect.php` для досыла fbc/fbp                |
-| `capi.clickid`        | sessionStorage | clickid, если на success-странице нет `?subid=`       |
-| `capi.fbc`            | localStorage   | `_fbc`, если Pixel появился позже клика               |
-| `capi.lead.<pixelId>` | localStorage   | защита от повторного `Lead` при перезагрузке (2 часа) |
+| Ключ | Где | Назначение |
+| --- | --- | --- |
+| `capi.pixel_id` | sessionStorage | Pixel ID для `pxl.js` |
+| `capi.collect_url` | sessionStorage | адрес `collect.php` для досыла fbc/fbp |
+| `capi.clickid` | sessionStorage | clickid, если на success-странице нет `?subid=` |
+| `capi.fbc` | localStorage | `_fbc`, если Pixel появился позже клика |
+| `capi.lead.<pixelId>` | localStorage | защита от повторного `Lead` при перезагрузке (2 часа) |
 
-## Обновление на jsDelivr
+## Ветки
 
-jsDelivr кеширует файлы с `@main` до 12 часов. Сброс кеша:
-
-```
-https://cdn.jsdelivr.net/gh/Maximus26/pxls@main/indexPxl.js  →  /purge
-```
-
-или `https://purge.jsdelivr.net/gh/Maximus26/pxls@main/indexPxl.js`.
+| Ветка | Назначение |
+| --- | --- |
+| `main` | разработка, правки проверяются здесь |
+| `prod` | то, что подключено на лендингах |
 
 ## Лицензия
 
